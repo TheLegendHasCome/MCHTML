@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f15">
+<title>MCHTML v2.1</title>
+<style>
+/* ================= base ================= */
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root{
+  --ink:#e9eef5; --dim:#93a2b5; --line:#46576b; --line2:#6d829a;
+  --green:#8ee06a; --green2:#5fae45; --gold:#ffd76e; --red:#e2433b;
+  --panel:linear-gradient(180deg,#2b3644,#1b222c);
+}
+html,body{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#06080c;
+  font-family:'Courier New', ui-monospace, monospace; color:var(--ink); user-select:none; }
+.hidden{ display:none !important; }
+#view{ position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+img{ image-rendering:pixelated; }
+button{ font-family:inherit; }
+
+/* ================= screens ================= */
+.screen{ position:fixed; inset:0; z-index:40; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:10px; padding:28px 22px; overflow:auto;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(47,64,82,.92), rgba(9,12,17,.985) 62%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px);
+  box-shadow:inset 0 0 180px 50px rgba(0,0,0,.75); }
+h1{ font-size:clamp(38px,8vw,62px); margin:6px 0 2px; color:#baf39a; letter-spacing:7px;
+  text-shadow:0 3px 0 #2b4d21, 0 7px 0 #16280f, 0 14px 30px rgba(0,0,0,.85); }
+h2{ color:var(--gold); margin:14px 0 4px; font-size:22px; letter-spacing:1px;
+  text-shadow:0 2px 0 rgba(0,0,0,.7); }
+.sub{ color:var(--dim); margin-bottom:14px; font-size:12px; letter-spacing:2px; text-transform:uppercase; }
+.foot{ position:fixed; bottom:14px; left:0; right:0; text-align:center; color:#66768a;
+  font-size:11px; letter-spacing:1px; }
+
+/* ================= buttons & inputs ================= */
+.btn{ display:block; width:300px; max-width:90vw; padding:12px 18px; text-align:center;
+  background:linear-gradient(180deg,#3b4859,#232c37); color:#eaf1f8; border:2px solid #5b6d81;
+  border-radius:4px; cursor:pointer; font-size:13px; font-weight:bold; letter-spacing:1.5px;
+  text-transform:uppercase; transition:transform .1s, border-color .12s, background .12s, box-shadow .12s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13), inset 0 -3px 0 rgba(0,0,0,.38), 0 5px 16px rgba(0,0,0,.4); }
+.btn:hover{ transform:translateY(-1px); border-color:var(--green); color:#fff;
+  background:linear-gradient(180deg,#45566a,#2a3744);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), inset 0 -3px 0 rgba(0,0,0,.4), 0 8px 20px rgba(0,0,0,.45), 0 0 18px rgba(142,224,106,.12); }
+.btn:active{ transform:translateY(1px); box-shadow:inset 0 2px 8px rgba(0,0,0,.5); }
+.btn.small{ width:auto; padding:7px 13px; font-size:11px; letter-spacing:1px; }
+.btn.danger{ border-color:#8a4a4a; color:#f3b8b8; }
+.btn.danger:hover{ background:linear-gradient(180deg,#5a3030,#372020); border-color:#d06a6a; }
+input[type=text], textarea, select{ width:300px; max-width:90vw; padding:10px 12px; background:#111721;
+  color:#eef4fb; border:2px solid #4a5c70; border-radius:3px; font-family:inherit; font-size:14px;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.45); outline:none; }
+input[type=text]:focus, textarea:focus, select:focus{ border-color:var(--green); }
+textarea{ width:min(660px,92vw); height:76px; font-size:11px; color:#cfe0ef; resize:none; }
+select{ width:auto; }
+input[type=range]{ accent-color:var(--green); }
+input[type=checkbox], input[type=radio]{ accent-color:var(--green); }
+label.chk{ display:flex; gap:9px; align-items:center; font-size:13px; color:#cfdaea; }
+
+/* ================= worlds / settings / howto ================= */
+.wrow{ display:flex; align-items:center; gap:10px; width:min(500px,92vw); padding:11px 13px;
+  background:linear-gradient(180deg,#232d3a,#1a222c); border:2px solid #3f4f62; border-radius:4px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06); }
+.wrow .winfo{ flex:1; display:flex; flex-direction:column; gap:2px; }
+.wrow .winfo b{ font-size:14px; letter-spacing:.5px; }
+.wrow .winfo span{ color:#8fa0b3; font-size:10px; text-transform:uppercase; letter-spacing:1px; }
+.empty{ color:#77869a; padding:14px; border:2px dashed #34424f; border-radius:4px; }
+#worldsList{ display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow:auto; padding:2px; }
+#howto{ max-width:760px; text-align:left; }
+#howtoBody{ font-size:13px; line-height:1.6; color:#c9d6e4; max-width:700px; }
+#howtoBody h2{ font-size:15px; margin-top:18px; color:var(--gold); }
+#howtoBody p{ margin:6px 0; }
+#loadBarWrap{ width:min(440px,86vw); height:20px; border:2px solid #4f6276; background:#10161e;
+  border-radius:3px; overflow:hidden; box-shadow:inset 0 2px 8px rgba(0,0,0,.6); }
+#loadBar{ height:100%; width:0%; border-radius:2px;
+  background:linear-gradient(90deg,#3f7a2c,#8ee06a 60%,#c8ff9a);
+  box-shadow:0 0 14px rgba(142,224,106,.5); transition:width .2s; }
+.settingsRow{ display:flex; align-items:center; gap:14px; width:min(440px,92vw); justify-content:space-between;
+  padding:9px 12px; background:rgba(20,27,36,.55); border:1px solid #35424f; border-radius:3px; font-size:13px; }
+
+
+/* ================= HUD ================= */
+#hud{ position:fixed; inset:0; z-index:10; pointer-events:none; }
+#crosshair{ position:absolute; left:50%; top:50%; width:22px; height:22px;
+  transform:translate(-50%,-50%); opacity:.9; }
+#crosshair::before,#crosshair::after{ content:''; position:absolute; background:#fff;
+  mix-blend-mode:difference; box-shadow:0 0 2px rgba(0,0,0,.55); }
+#crosshair::before{ left:10px; top:0; width:2px; height:22px; }
+#crosshair::after{ left:0; top:10px; width:22px; height:2px; }
+#debug{ position:absolute; left:12px; top:12px; padding:7px 10px; font-size:11px; color:#dbe6f5;
+  background:rgba(10,14,20,.55); border:1px solid rgba(110,130,154,.34); border-radius:4px;
+  text-shadow:0 1px 0 #000; white-space:pre; backdrop-filter:blur(4px); }
+#hearts{ position:absolute; left:50%; bottom:78px; transform:translateX(-50%); display:flex; gap:2px;
+  filter:drop-shadow(0 2px 0 rgba(0,0,0,.65)); }
+.heartWrap{ position:relative; width:18px; height:18px; display:block; }
+.heart{ width:18px; height:18px; display:block; shape-rendering:crispEdges; }
+.heart.full{ fill:#ff4b4b; }
+.heart.empty{ fill:#3a424e; }
+.halfFill{ position:absolute; left:0; top:0; width:50%; height:100%; overflow:hidden; }
+.halfFill .heart{ width:18px; height:18px; }
+#hearts.low .heart.full{ animation:heartbeat .72s steps(2,end) infinite; }
+@keyframes heartbeat{ 50%{ fill:#ff9a9a; } }
+#air{ position:absolute; left:50%; bottom:102px; transform:translateX(-50%); display:flex; gap:4px; }
+.bubble{ width:10px; height:10px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#eaf8ff,#59b3e8 55%,#1e6fa8);
+  box-shadow:0 1px 0 rgba(0,0,0,.6); }
+#hotbar{ position:absolute; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:0;
+  padding:5px; pointer-events:auto; border:2px solid rgba(96,116,140,.55); border-radius:4px;
+  background:linear-gradient(180deg,rgba(18,24,32,.82),rgba(8,11,15,.82));
+  box-shadow:0 10px 26px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08); }
+.hslot{ width:48px; height:48px; position:relative; margin:0 2px; cursor:pointer;
+  background:linear-gradient(180deg,#202a36,#151c25); border:2px solid #3f4e60;
+  transition:transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.hslot:hover{ border-color:#7d93ab; }
+.hslot.sel{ border-color:#fff; transform:translateY(-5px) scale(1.06); z-index:2;
+  box-shadow:0 0 0 1px #000, 0 8px 16px rgba(0,0,0,.55), 0 0 18px rgba(142,224,106,.28); }
+.hslot img{ position:absolute; left:50%; top:50%; width:38px; height:38px;
+  transform:translate(-50%,-50%); pointer-events:none; }
+.cnt{ position:absolute; right:3px; bottom:0; font-size:12px; font-weight:bold; color:#fff;
+  text-shadow:1px 1px 0 #000, -1px 0 0 #000; pointer-events:none; }
+#hotbarName{ position:absolute; left:50%; bottom:128px; transform:translateX(-50%);
+  font-size:13px; letter-spacing:1px; color:#fff; text-shadow:0 2px 0 #000;
+  background:rgba(8,11,15,.45); padding:3px 10px; border-radius:3px;
+  opacity:0; transition:opacity .22s; white-space:nowrap; }
+#hotbarName.show{ opacity:1; }
+#toasts{ position:absolute; left:50%; bottom:160px; transform:translateX(-50%);
+  display:flex; flex-direction:column; gap:6px; align-items:center; }
+.toast{ background:rgba(10,14,20,.84); border:1px solid rgba(110,130,154,.5);
+  border-left:3px solid var(--green); padding:7px 14px; font-size:12px; color:#f2f6fb;
+  border-radius:3px; box-shadow:0 6px 18px rgba(0,0,0,.4);
+  transition:opacity .45s, transform .45s; }
+.toast.fade{ opacity:0; transform:translateY(6px); }
+#hurtFlash{ position:absolute; inset:0; opacity:0; transition:opacity .22s;
+  background:radial-gradient(ellipse at center, rgba(170,20,20,0) 38%, rgba(170,20,20,.6) 100%); }
+#hurtFlash.on{ opacity:1; }
+
+/* ================= overlays ================= */
+.overlay{ position:fixed; inset:0; z-index:30; display:flex; align-items:center;
+  justify-content:center; background:rgba(4,6,10,.6); backdrop-filter:blur(3px); }
+.panel{ background:var(--panel); border:2px solid #5b6f87; border-radius:5px;
+  padding:16px 18px 18px; max-height:94vh; overflow:auto;
+  box-shadow:0 24px 60px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.09), inset 0 0 0 2px rgba(8,11,15,.85); }
+.panel h3{ margin:-16px -18px 14px; padding:10px 16px; font-size:13px; color:#dce7f4;
+  letter-spacing:2px; text-transform:uppercase; text-shadow:0 1px 0 #000;
+  background:linear-gradient(180deg,#3a4757,#26303c); border-bottom:2px solid #5b6f87; }
+.grid3,.grid2{ display:grid; grid-template-columns:repeat(3,48px); gap:4px; }
+.grid2{ grid-template-columns:repeat(2,48px); }
+.grid9{ display:grid; grid-template-columns:repeat(9,48px); gap:4px; }
+.slot{ width:48px; height:48px; position:relative; background:#141a22; border:2px solid #3f4e60;
+  cursor:pointer; box-shadow:inset 0 2px 5px rgba(0,0,0,.5); }
+.slot:hover{ border-color:var(--green); background:#1b2530;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.5), 0 0 10px rgba(142,224,106,.18); }
+.slot img{ position:absolute; left:50%; top:50%; width:38px; height:38px;
+  transform:translate(-50%,-50%); pointer-events:none; }
+.slot.result{ border-color:#8a7a3a; background:#2f2a19;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.55), inset 0 0 12px rgba(255,215,110,.08); }
+.slot.pal{ background:#1a232e; }
+.slot .xmark{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  color:#e07070; font-size:18px; }
+.invGrids{ margin-top:12px; display:flex; flex-direction:column; gap:10px; }
+.craftRow{ display:flex; align-items:center; gap:14px; }
+.arrow{ font-size:26px; color:#8fa0b3; }
+.palGrid{ display:grid; grid-template-columns:repeat(9,48px); gap:4px; }
+.flameWrap{ width:20px; height:20px; position:relative; background:#10161e;
+  border:1px solid #4a5c70; align-self:end; }
+#furnFlame{ position:absolute; bottom:0; left:0; right:0; height:0%;
+  background:linear-gradient(0deg,#e8720f,#ffd76e); }
+.arrowFillWrap{ width:64px; height:12px; position:relative; background:#10161e;
+  border:1px solid #4a5c70; }
+#furnArrowFill{ position:absolute; left:0; top:0; bottom:0; width:0%;
+  background:linear-gradient(90deg,#5fae45,#8ee06a); }
+.furnRow{ display:flex; align-items:center; gap:12px; }
+#cursorItem{ position:fixed; z-index:100; width:44px; height:44px; pointer-events:none; }
+#cursorItem img{ position:absolute; left:50%; top:50%; width:38px; height:38px;
+  transform:translate(-50%,-50%); }
+#cursorItem .cnt{ position:absolute; right:0; bottom:-2px; font-size:12px; font-weight:bold;
+  color:#fff; text-shadow:1px 1px 0 #000; }
+#tooltip{ position:fixed; z-index:120; pointer-events:none; background:rgba(8,11,16,.94);
+  border:1px solid #5f748c; border-radius:3px; padding:5px 9px; font-size:12px; color:#eaf1f8;
+  box-shadow:0 6px 16px rgba(0,0,0,.5); max-width:220px; }
+
+
+/* ================= touch ================= */
+#touchRoot{ position:fixed; inset:0; z-index:5; pointer-events:none; }
+#stickZone{ position:absolute; left:18px; bottom:70px; width:132px; height:132px;
+  border:2px solid rgba(255,255,255,.22); border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,.025));
+  pointer-events:auto; touch-action:none; }
+#stickKnob{ position:absolute; left:50%; top:50%; width:54px; height:54px; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),rgba(255,255,255,.2));
+  box-shadow:0 2px 10px rgba(0,0,0,.4); transform:translate(-50%,-50%); }
+#lookZone{ position:absolute; right:0; top:0; width:62%; height:100%;
+  pointer-events:auto; touch-action:none; }
+#touchBtns .tbtn{ position:absolute; padding:12px 14px; font-size:12px; font-weight:bold;
+  letter-spacing:1px; color:#eef4fb; border:2px solid rgba(255,255,255,.28); border-radius:8px;
+  background:linear-gradient(180deg,rgba(40,52,66,.62),rgba(16,22,30,.62));
+  backdrop-filter:blur(4px); pointer-events:auto; touch-action:none; user-select:none;
+  box-shadow:0 4px 12px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12); }
+#touchBtns .tbtn:active{ background:rgba(142,224,106,.22); border-color:var(--green); }
+#btnJump{ right:18px; bottom:78px; border-radius:50%; width:76px; height:76px; }
+#btnDown{ right:106px; bottom:78px; border-radius:50%; width:58px; height:58px; }
+#btnFly{ right:18px; bottom:172px; }
+#btnMode{ right:18px; bottom:232px; border-color:rgba(255,215,110,.55); color:var(--gold); }
+#btnMenu{ right:18px; top:14px; }
+
+@media (max-width:760px){
+  #hotbar .hslot{ width:41px; height:41px; margin:0 1px; }
+  .hslot img{ width:33px; height:33px; }
+  .grid9{ grid-template-columns:repeat(9,41px); }
+  .grid3,.grid2{ grid-template-columns:repeat(3,41px); }
+  .grid2{ grid-template-columns:repeat(2,41px); }
+  .slot{ width:41px; height:41px; }
+  .slot img{ width:33px; height:33px; }
+  .palGrid{ grid-template-columns:repeat(6,44px); }
+  .panel{ padding:12px; }
+  h1{ font-size:38px; letter-spacing:4px; }
+  #hearts{ bottom:72px; }
+  #hotbarName{ bottom:116px; }
+  #air{ bottom:96px; }
+}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+  <div id="hurtFlash"></div>
+  <div id="crosshair"></div>
+  <div id="debug"></div>
+  <div id="air"></div>
+  <div id="hearts"></div>
+  <div id="hotbarName"></div>
+  <div id="toasts"></div>
+  <div id="hotbar"></div>
+</div>
+
+<!-- ================= touch ================= -->
+<div id="touchRoot" class="hidden">
+  <div id="lookZone"></div>
+  <div id="stickZone"><div id="stickKnob"></div></div>
+  <div id="touchBtns">
+    <button class="tbtn" id="btnJump">JUMP</button>
+    <button class="tbtn" id="btnDown">▼</button>
+    <button class="tbtn" id="btnFly">FLY</button>
+    <button class="tbtn" id="btnMode">MINE</button>
+    <button class="tbtn" id="btnMenu">MENU</button>
+  </div>
+</div>
+
+
+<!-- ================= screens ================= -->
+<div id="title" class="screen hidden">
+  <h1>MCHTML</h1>
+  <div class="sub">v2.1 — textures · UI · viewmodels</div>
+  <button class="btn" id="btnPlay">Play</button>
+  <button class="btn" id="btnHow">How to Play</button>
+  <div class="foot" id="titleFooter"></div>
+</div>
+
+<div id="worlds" class="screen hidden">
+  <h2>Your Worlds</h2>
+  <div id="worldsList"></div>
+  <button class="btn" id="btnWorldCreate">Create New World</button>
+  <button class="btn" id="btnWorldsBack">Back</button>
+</div>
+
+<div id="create" class="screen hidden">
+  <h2>Create New World</h2>
+  <input type="text" id="cName" maxlength="24" placeholder="World name">
+  <input type="text" id="cSeed" placeholder="Seed (blank = random)">
+  <label class="chk"><input type="radio" id="cModeCreative" name="cmode" checked> Creative</label>
+  <label class="chk"><input type="radio" id="cModeSurvival" name="cmode"> Survival</label>
+  <button class="btn" id="btnCreateGo">Create</button>
+  <button class="btn" id="btnCreateBack">Back</button>
+</div>
+
+<div id="loading" class="screen hidden">
+  <h2 id="loadText">generating terrain…</h2>
+  <div id="loadBarWrap"><div id="loadBar"></div></div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <h2>Paused</h2>
+  <div class="sub" id="pauseSeed"></div>
+  <button class="btn" id="btnResume">Resume</button>
+  <button class="btn" id="btnSave">Save Now</button>
+  <button class="btn" id="btnSurface">Go to Surface</button>
+  <button class="btn" id="btnSeed">Copy Seed</button>
+  <button class="btn" id="btnMp">Multiplayer</button>
+  <button class="btn" id="btnSettings">Settings</button>
+  <button class="btn" id="btnHow2">How to Play</button>
+  <button class="btn" id="btnMainMenu">Save &amp; Main Menu</button>
+</div>
+
+<div id="settings" class="screen hidden">
+  <h2>Settings</h2>
+  <div class="settingsRow"><span>Mouse sensitivity</span>
+    <span><input type="range" id="sensRange" min="0.2" max="2" step="0.1" style="width:150px">
+    <b id="sensVal">1.0</b></span></div>
+  <label class="chk"><input type="checkbox" id="invertY"> Invert Y axis</label>
+  <label class="chk"><input type="checkbox" id="vmChk" checked> Show held tool / hand</label>
+  <div class="settingsRow"><span>Render distance</span>
+    <select id="distSel">
+      <option value="2">2 chunks</option><option value="3">3 chunks</option>
+      <option value="4" selected>4 chunks</option><option value="5">5 chunks</option>
+      <option value="6">6 chunks</option>
+    </select></div>
+  <button class="btn" id="btnSettingsBack">Back</button>
+</div>
+
+<div id="howto" class="screen hidden">
+  <h2>How to Play</h2>
+  <div id="howtoBody"></div>
+  <button class="btn" id="btnHowBack">Back</button>
+</div>
+
+<div id="mp" class="screen hidden">
+  <h2>Multiplayer</h2>
+  <div class="sub" id="mpStatus">offline · works by pasting codes between players (no server)</div>
+  <button class="btn" id="btnMpHost">Host — make invite code</button>
+  <textarea id="mpOffer" readonly placeholder="your invite code appears here"></textarea>
+  <button class="btn small" id="btnMpCopyOffer">Copy invite code</button>
+  <textarea id="mpAnswerIn" placeholder="paste your friend's reply code here"></textarea>
+  <button class="btn small" id="btnMpReply">Accept reply</button>
+  <hr style="width:min(480px,90vw); border-color:#3a4654;">
+  <textarea id="mpJoinCode" placeholder="paste your friend's invite code here"></textarea>
+  <button class="btn" id="btnMpJoin">Join — make reply code</button>
+  <textarea id="mpAnswerOut" readonly placeholder="your reply code appears here"></textarea>
+  <button class="btn small" id="btnMpCopyAnswer">Copy reply code</button>
+  <button class="btn" id="btnMpLeave">Leave</button>
+  <button class="btn" id="btnMpBack">Back</button>
+</div>
+
+<div id="death" class="screen hidden" style="background:radial-gradient(120% 90% at 50% -10%, rgba(96,22,22,.92), rgba(20,5,5,.98) 65%)">
+  <h1 style="color:#ff7a7a; text-shadow:0 3px 0 #4a1414, 0 7px 0 #2a0808, 0 14px 30px #000">You died!</h1>
+  <button class="btn" id="btnRespawn">Respawn</button>
+  <button class="btn" id="btnDeathMenu">Main Menu</button>
+</div>
+
+<!-- ================= overlays ================= -->
+<div id="invOverlay" class="overlay hidden">
+  <div class="panel">
+    <h3>Inventory</h3>
+    <div id="invTop"></div>
+    <div class="invGrids">
+      <div id="invGrid" class="grid9"></div>
+      <div id="invHotbar" class="grid9"></div>
+    </div>
+  </div>
+</div>
+
+<div id="craftOverlay" class="overlay hidden">
+  <div class="panel">
+    <h3>Crafting Table</h3>
+    <div class="craftRow">
+      <div id="craftGrid3" class="grid3"></div>
+      <div class="arrow">➜</div>
+      <div id="craftResult3" class="slot result"></div>
+    </div>
+    <div class="invGrids">
+      <div id="craftInvGrid" class="grid9"></div>
+      <div id="craftHotbar" class="grid9"></div>
+    </div>
+  </div>
+</div>
+
+<div id="furnaceOverlay" class="overlay hidden">
+  <div class="panel">
+    <h3>Furnace</h3>
+    <div class="furnRow">
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:center">
+        <div id="furnIn"></div>
+        <div class="flameWrap"><div id="furnFlame"></div></div>
+        <div id="furnFuel"></div>
+      </div>
+      <div class="arrowFillWrap"><div id="furnArrowFill"></div></div>
+      <div id="furnOut" class="slot result" style="width:54px;height:54px"></div>
+    </div>
+    <div class="invGrids">
+      <div id="furnInvGrid" class="grid9"></div>
+      <div id="furnHotbar" class="grid9"></div>
+    </div>
+  </div>
+</div>
+
+<div id="cursorItem" class="hidden"></div>
+<div id="tooltip" class="hidden"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+<script src="js/viewmodel.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/mp.js"></script>
+</body>
+</html>
+
